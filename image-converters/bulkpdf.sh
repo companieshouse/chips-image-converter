@@ -41,37 +41,27 @@ if [ ${#PDFFILE} -gt 11 ]; then
 	if [ -f ${SWAPTIFFILE} ]; then
 		mv ${SWAPTIFFILE} ${FINALFILE}
 	else
-		${ORACLE_HOME}/${GS_MAIN_VERSION} -dPDFSTOPONERROR -dSHORTERRORS -dQUIET -dBATCH -dSAFER -dNOPAUSE -sCompression=g4 -sDEVICE=tiffscaled -r200 -sOutputFile=${TIFFILE} ${PDFFILE}
+		gs -dPDFSTOPONERROR -dSHORTERRORS -dQUIET -dBATCH -dSAFER -dNOPAUSE -sCompression=g4 -sDEVICE=tiffscaled -r200 -sOutputFile=${TIFFILE} ${PDFFILE}
 		EXITSTATUS=$?
 
 		if (( ${EXITSTATUS} == 0 )) && [[ -f ${TIFFILE} ]];
 		then
 			tiffcreated
 		else
-			### Try to convert with an older version of ghostscript - the older version sometimes work for those that fail.
-			##
-			${ORACLE_HOME}/${GS_ALT_VERSION} -dPDFSTOPONERROR -dSHORTERRORS -dQUIET -dBATCH -dSAFER -dNOPAUSE -sCompression=g4 -sDEVICE=tiffscaled -r200 -sOutputFile=${TIFFILE} ${PDFFILE}
-		  	EXITSTATUS=$?
-
-			if (( ${EXITSTATUS} == 0 )) && [[ -f ${TIFFILE} ]];
-			then
+			pdftocairo -pdf -r 300 "${PDFFILE}" "${REPFILE}" && gs -dNOPAUSE -q -r300x300 -sDEVICE=tiffg4 -dBATCH -sOutputFile="${TIFFILE}" "${REPFILE}"
+			EXITSTATUS=$?
+			rm -f "${REPFILE}"
+			if (( ${EXITSTATUS} == 0 )); then
 				tiffcreated
 			else
-				pdftocairo -pdf -r 300 "${PDFFILE}" "${REPFILE}" && ${ORACLE_HOME}/${GS_ALT_VERSION} -dNOPAUSE -q -r300x300 -sDEVICE=tiffg4 -dBATCH -sOutputFile="${TIFFILE}" "${REPFILE}"
-				EXITSTATUS=$?
+				### If PDF conversion fails with non zero exit, copy warning image CSIBadPDF.tif for QHers into place
+				##
+				cp ${BADFILE4QH} ${FINALFILE}
+				### keep the BADFILE for now so we can check them if need be
+				##
+				mv ${PDFFILE} ${BADFILE}
+				rm -f ${TIFFILE}
 				rm -f "${REPFILE}"
-				if (( ${EXITSTATUS} == 0 )); then
-					tiffcreated
-				else
-					### If PDF conversion fails with non zero exit, copy warning image CSIBadPDF.tif for QHers into place
-					##
-					cp ${BADFILE4QH} ${FINALFILE}
-					### keep the BADFILE for now so we can check them if need be
-					##
-					mv ${PDFFILE} ${BADFILE}
-					rm -f ${TIFFILE}
-					rm -f "${REPFILE}"
-				fi
 			fi
 		fi
 	fi
