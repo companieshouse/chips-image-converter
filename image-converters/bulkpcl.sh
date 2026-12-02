@@ -14,7 +14,7 @@ BADFILE4QH=CSIBadPCL.tif
 
 if [ ${#FILE} -gt 11 ];
 then
-        ../${GS_PCL} -o ${TIFFILE} -sDEVICE=tiffg4 ${FILE}
+        gpcl6 -o ${TIFFILE} -sDEVICE=tiffg4 ${FILE}
         
         EXITSTATUS=$?
 
